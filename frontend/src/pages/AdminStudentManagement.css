@@ -1,0 +1,235 @@
+/* Styles for AdminStudentManagement page */
+.class-group {
+  margin-top: 20px;
+}
+
+.class-group-title {
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #515050;
+  border-color: #eee; /* Bordure plus claire */
+  color: #6a5acd; /* Couleur d'accentuation plus foncée */
+  font-size: 1.5rem;
+}
+
+/* Re-using styles from AdminUserManagement.css for consistency */
+.page-container {
+  padding: 20px;
+  background-color: white; /* Fond de page blanc */
+  color: #000000; /* Texte noir */
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.dashboard-header h1 {
+  margin: 0;
+}
+
+.card {
+  background-color: rgb(255, 255, 255); /* Fond de carte blanc */
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.user-management-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.user-management-header h2 {
+  margin: 0;
+}
+
+.search-bar-container {
+  margin-bottom: 20px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid #444;
+  border-color: #f8f6f6; /* Bordure plus claire */
+  background-color: white; /* Fond d'input blanc */
+  color: #333; /* Texte d'input noir */
+}
+
+.user-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.user-table th,
+.user-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #eee; /* Bordure de tableau plus claire */
+}
+
+.user-table th {
+  background-color: #f5f5f5; /* Fond d'en-tête de tableau clair */
+  font-weight: bold;
+}
+
+.user-table tbody tr:hover {
+  background-color: #f0f0f0; /* Fond de ligne au survol plus clair */
+}
+
+.user-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Modal styles from AdminUserManagement.css */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5); /* Overlay plus clair */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background-color: white; /* Fond de modale blanc */
+  padding: 30px;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); /* Ombre plus légère */
+  color: #333; /* Texte de modale noir */
+}
+
+.modal-content h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: #333; /* Titre de modale noir */
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 5px;
+  color: #333; /* Texte de label noir */
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid #ccc; /* Bordure d'input plus claire */
+  background-color: white; /* Fond d'input blanc */
+  color: #333; /* Texte d'input noir */
+}
+
+/* Style pour les liens de nom d'élève */
+.student-name-link {
+  color: #007bff; /* Bleu standard pour les liens */
+  text-decoration: none;
+}
+
+.student-name-link:hover {
+  text-decoration: underline;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.success-message {
+  background-color: #28a745;
+  color: white;
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 15px;
+}
+
+.error-message {
+  background-color: #dc3545;
+  color: white;
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 15px;
+}
+
+/* Styles for Presence History Modal */
+.presence-modal-content {
+  max-width: 800px; /* Larger modal for the table */
+}
+
+.presence-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.presence-history-table th,
+.presence-history-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.presence-history-table th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+}
+
+.no-justification {
+  color: #999;
+  font-style: italic;
+}
+
+.status-badge {
+  padding: 0.25em 0.6em;
+  font-size: 85%;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.25rem;
+  color: #fff;
+  text-transform: capitalize;
+}
+
+.status-absent {
+  background-color: #dc3545;
+}
+.status-late {
+  background-color: #fd7e14;
+}
+.status-pending {
+  background-color: #ffc107;
+  color: #212529;
+}
+.status-approved {
+  background-color: #28a745;
+}
+.status-rejected {
+  background-color: #6c757d;
+}

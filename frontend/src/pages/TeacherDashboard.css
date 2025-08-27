@@ -1,0 +1,70 @@
+.teacher-dashboard .class-card {
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+}
+
+.teacher-dashboard .class-card h2 {
+  margin-top: 0;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.date-selector-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding: 1rem 1.5rem;
+}
+
+.date-selector-card label {
+  font-weight: 500;
+}
+
+.date-selector-card input[type="date"] {
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.presence-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+.presence-table th,
+.presence-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.presence-table th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+}
+
+.presence-table td:not(:first-child) {
+  text-align: center;
+}
+
+.presence-table input[type="radio"] {
+  transform: scale(1.2);
+  cursor: pointer;
+}
+
+.class-card-footer {
+  margin-top: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.class-card-footer .error-message,
+.class-card-footer .success-message {
+  margin: 0;
+  padding: 0;
+}
