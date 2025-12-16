@@ -1,18 +1,34 @@
+require('dotenv').config();
 const { Pool } = require('pg');
 
-console.log('🔧 Configuration PostgreSQL pour Render...');
+console.log('🔧 Configuration PostgreSQL...');
+console.log('🌐 Mode:', process.env.NODE_ENV || 'development');
+console.log('📦 DATABASE_URL présente?', !!process.env.DATABASE_URL);
 
-// CONFIGURATION POUR RENDER
+// MODE DÉVELOPPEMENT : Pas de connexion DB
+if (process.env.NODE_ENV === 'development' && !process.env.DATABASE_URL) {
+  console.log('🚀 Mode développement - connexion DB désactivée');
+  
+  // Crée un pool "mock" qui ne fait rien
+  const mockPool = {
+    query: () => Promise.reject(new Error('DB non disponible en mode développement')),
+    connect: () => Promise.reject(new Error('DB non disponible en mode développement')),
+    end: () => Promise.resolve()
+  };
+  module.exports = mockPool;
+  return;
+}
+
+// MODE PRODUCTION (Render) : Vraie connexion
+console.log('🌐 Mode production - tentative de connexion...');
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }, // NÉCESSAIRE pour Render
-  connectionTimeoutMillis: 10000,     // Plus de temps pour bases en veille
+  ssl: { rejectUnauthorized: false },
+  connectionTimeoutMillis: 10000
 });
 
-// Test de connexion IMMÉDIAT
 (async () => {
   try {
-    console.log('🌐 Test de connexion avec DATABASE_URL...');
     const client = await pool.connect();
     const result = await client.query('SELECT NOW()');
     console.log(`✅ PostgreSQL CONNECTÉ ! Heure: ${result.rows[0].now}`);
@@ -21,11 +37,6 @@ const pool = new Pool({
     console.error('❌ ÉCHEC connexion PostgreSQL:');
     console.error(`   Message: ${error.message}`);
     console.error(`   Code: ${error.code || 'N/A'}`);
-    
-    // Diagnostic
-    if (!process.env.DATABASE_URL) {
-      console.error('   ➡️ ERREUR: DATABASE_URL est VIDE sur Render!');
-    }
     process.exit(1);
   }
 })();
