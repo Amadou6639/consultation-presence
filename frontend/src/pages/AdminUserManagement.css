@@ -1,12 +1,15 @@
 .header-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap; /* Permet aux boutons de passer à la ligne */
 }
 
 .dashboard-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap; /* Permet au header de s'adapter */
+  gap: 1rem;
 }
 
 .user-management-header {
@@ -14,6 +17,8 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .user-table {
@@ -47,7 +52,8 @@
 .user-actions {
   display: flex;
   gap: 0.5rem;
-  justify-content: center;
+  justify-content: flex-start; /* Aligner à gauche par défaut */
+  flex-wrap: wrap; /* Permettre le retour à la ligne des boutons */
 }
 
 /* Styles pour la barre de recherche */
@@ -76,6 +82,7 @@
   justify-content: center;
   align-items: center;
   z-index: 1000;
+  padding: 1rem;
 }
 
 .modal-content {
@@ -85,6 +92,8 @@
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
   width: 100%;
   max-width: 450px;
+  max-height: 90vh; /* Empêcher la modale d'être trop haute */
+  overflow-y: auto; /* Ajouter le défilement si nécessaire */
 }
 
 .modal-content h2 {
@@ -97,4 +106,55 @@
   justify-content: flex-end;
   gap: 1rem;
   margin-top: 2rem;
+}
+
+/* Responsive Styles */
+@media screen and (max-width: 768px) {
+  .dashboard-header,
+  .user-management-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .header-actions {
+    justify-content: center;
+  }
+
+  .user-table thead {
+    display: none;
+  }
+
+  .user-table tr {
+    display: block;
+    margin-bottom: 1rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 5px;
+    background-color: #fff !important; /* Forcer le fond blanc pour la lisibilité */
+  }
+
+  .user-table td {
+    display: block;
+    text-align: right;
+    padding-left: 50%;
+    position: relative;
+    border-bottom: 1px solid #eee;
+  }
+
+  .user-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .user-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 15px;
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+    color: #333;
+  }
+
+  .user-actions {
+    justify-content: flex-end;
+  }
 }

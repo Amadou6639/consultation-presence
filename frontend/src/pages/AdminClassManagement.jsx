@@ -221,9 +221,11 @@ const AdminClassManagement = () => {
           <tbody>
             {classes.map((classe) => (
               <tr key={classe.id}>
-                <td>{classe.name}</td>
-                <td className="student-count">{classe.student_count}</td>
-                <td>
+                <td data-label="Nom de la classe">{classe.name}</td>
+                <td data-label="Élèves" className="student-count">
+                  {classe.student_count}
+                </td>
+                <td data-label="Enseignants">
                   {classe.assigned_teachers ? (
                     <div className="teacher-tags-container">
                       {classe.assigned_teachers
@@ -238,7 +240,7 @@ const AdminClassManagement = () => {
                     <span className="no-assignment">Aucun</span>
                   )}
                 </td>
-                <td className="class-actions">
+                <td data-label="Actions" className="class-actions">
                   <button
                     className="btn btn-sm btn-warning"
                     onClick={() => handleEditClick(classe)}

@@ -24,6 +24,11 @@ const {
   updateClassAssignments,
   getJustifications,
   updateJustificationStatus,
+  getStudentsWithReceipts,
+  updateReceiptStatus,
+  generateMonthlyReceipts,
+  getSubjectsForClass,
+  getGradesForClass,
 } = require("../controllers/adminController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 
@@ -72,6 +77,8 @@ router.post("/classes", protect, isAdmin, createClass);
 router.put("/classes/:id", protect, isAdmin, updateClass);
 // @route   DELETE /api/admin/classes/:id
 router.delete("/classes/:id", protect, isAdmin, deleteClass);
+router.get("/classes/:id/subjects", protect, isAdmin, getSubjectsForClass);
+router.get("/classes/:id/grades", protect, isAdmin, getGradesForClass);
 
 // Teacher data for forms
 // @route   GET /api/admin/teachers
@@ -82,5 +89,13 @@ router.get("/teachers", protect, isAdmin, getAllTeachers);
 router.get("/justifications", protect, isAdmin, getJustifications);
 // @route   PUT /api/admin/justifications/:id
 router.put("/justifications/:id", protect, isAdmin, updateJustificationStatus);
+
+// Receipt Management
+// @route   GET /api/admin/students-receipts
+router.get("/students-receipts", protect, isAdmin, getStudentsWithReceipts);
+// @route   POST /api/admin/receipts/generate
+router.post("/receipts/generate", protect, isAdmin, generateMonthlyReceipts);
+// @route   PUT /api/admin/receipts/:id/status
+router.put("/receipts/:id/status", protect, isAdmin, updateReceiptStatus);
 
 module.exports = router;

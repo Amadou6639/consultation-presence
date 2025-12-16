@@ -9,6 +9,8 @@ import {
   FaSchool,
   FaFileMedicalAlt,
   FaUserCog,
+  FaRegFileAlt,
+  FaReceipt,
 } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext";
 
@@ -55,7 +57,8 @@ const AdminDashboard = () => {
             <img
               src={user?.profile_picture_url || "/default-avatar.png"}
               alt="Avatar"
-              className="header-avatar" />
+              className="header-avatar"
+            />
             <span>{user?.username}</span>
           </Link>
           <button onClick={logout} className="btn btn-danger">
@@ -112,6 +115,20 @@ const AdminDashboard = () => {
             <p>
               Ajouter, modifier ou supprimer des comptes enseignants et parents.
             </p>
+          </div>
+        </Link>
+        <Link to="/admin/bulletins" className="action-card">
+          <FaRegFileAlt className="action-card-icon" />
+          <div className="action-card-content">
+            <h4>Gérer les Bulletins</h4>
+            <p>Consulter et gérer les bulletins des élèves.</p>
+          </div>
+        </Link>
+        <Link to="/admin/receipts" className="action-card">
+          <FaReceipt className="action-card-icon" />
+          <div className="action-card-content">
+            <h4>Gérer les Reçus</h4>
+            <p>Gérer les reçus de paiement des frais de scolarité.</p>
           </div>
         </Link>
       </div>

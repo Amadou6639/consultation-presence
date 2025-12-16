@@ -49,6 +49,7 @@ const services = {
       api
         .get(`/admin/teachers/${teacherId}/assignments`)
         .then((res) => res.data),
+    getAllStudents: () => api.get("/admin/students").then((res) => res.data),
     getStudentsGroupedByClass: () =>
       api.get("/admin/students-by-class").then((res) => res.data),
     getAllClasses: () => api.get("/admin/classes").then((res) => res.data),
@@ -67,6 +68,17 @@ const services = {
         .put(`/admin/classes/${classId}/assignments`, { teacherIds })
         .then((res) => res.data),
     getStats: () => api.get("/admin/stats").then((res) => res.data),
+    getJustifications: () =>
+      api.get("/admin/justifications").then((res) => res.data),
+    updateJustificationStatus: (justificationId, data) =>
+      api
+        .put(`/admin/justifications/${justificationId}`, data)
+        .then((res) => res.data),
+    getStudentsWithReceipts: () => api.get("/admin/students-receipts").then((res) => res.data),
+    updateReceiptStatus: (receiptId, status) =>
+      api
+        .put(`/admin/receipts/${receiptId}/status`, { status })
+        .then((res) => res.data),
   },
   teacher: {
     getDashboard: () => api.get("/teacher/dashboard").then((res) => res.data),
@@ -78,11 +90,26 @@ const services = {
       api
         .post("/teacher/presence", { classId, date, presences })
         .then((res) => res.data),
+    getStudentsForClass: (classId) =>
+      api.get(`/teacher/classes/${classId}/students`).then((res) => res.data),
+    getSubjectsForClass: (classId) =>
+      api.get(`/teacher/classes/${classId}/subjects`).then((res) => res.data),
+    getGradesForClass: (classId) =>
+      api.get(`/teacher/classes/${classId}/grades`).then((res) => res.data),
+    saveGradesForStudent: (classId, studentId, grades, comment) =>
+      api
+        .post(`/teacher/classes/${classId}/students/${studentId}/grades`, {
+          grades,
+          comment,
+        })
+        .then((res) => res.data),
   },
   parent: {
     getChildren: () => api.get("/parent/children").then((res) => res.data),
     getChildPresence: (studentId) =>
       api.get(`/parent/children/${studentId}/presence`).then((res) => res.data),
+    submitJustification: (justificationData) =>
+      api.post("/parent/justify", justificationData).then((res) => res.data),
   },
   notifications: {
     getNotifications: () => api.get("/notifications").then((res) => res.data),

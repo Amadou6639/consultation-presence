@@ -11,8 +11,9 @@ CREATE TABLE IF NOT EXISTS `users` (
   `id` INT(11) NOT NULL AUTO_INCREMENT,
   `username` VARCHAR(50) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
-  `profile_picture_url` VARCHAR(255) NULL NULL,
+  `profile_picture_url` VARCHAR(255) NULL,
   `role` ENUM('admin', 'teacher', 'parent') NOT NULL,
+  `status` ENUM('active', 'inactive') NOT NULL DEFAULT 'active',
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -103,6 +104,72 @@ CREATE TABLE IF NOT EXISTS `notifications` (
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
   CONSTRAINT `notifications_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+--
+-- Structure de la table `receipts`
+-- Fait office de facture mensuelle pour chaque étudiant
+--
+CREATE TABLE IF NOT EXISTS `receipts` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `student_id` INT(11) NOT NULL,
+  `month` VARCHAR(20) NOT NULL,
+  `year` INT(11) NOT NULL,
+  `amount_due` DECIMAL(10, 2) NOT NULL,
+  `amount_paid` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  `status` ENUM('pending', 'partial', 'paid') NOT NULL DEFAULT 'pending',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `student_month_year_unique` (`student_id`, `month`, `year`),
+  FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
+-- Structure de la table `payment_transactions`
+-- Enregistre chaque transaction de paiement individuelle
+--
+CREATE TABLE IF NOT EXISTS `payment_transactions` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `receipt_id` INT(11) NOT NULL,
+  `amount` DECIMAL(10, 2) NOT NULL,
+  `payment_date` DATE NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by_admin_id` INT(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  FOREIGN KEY (`receipt_id`) REFERENCES `receipts` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`created_by_admin_id`) REFERENCES `users` (`id`) ON DELETE NO ACTION
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
+-- Structure de la table `subjects`
+--
+CREATE TABLE IF NOT EXISTS `subjects` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(100) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
+-- Structure de la table `notes`
+--
+CREATE TABLE IF NOT EXISTS `notes` (
+  `id` INT(11) NOT NULL AUTO_INCREMENT,
+  `student_id` INT(11) NOT NULL,
+  `subject_id` INT(11) NOT NULL,
+  `grade` DECIMAL(4, 2) NOT NULL,
+  `comment` TEXT,
+  `created_by_admin_id` INT(11) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `student_subject_unique` (`student_id`, `subject_id`),
+  FOREIGN KEY (`student_id`) REFERENCES `students` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`subject_id`) REFERENCES `subjects` (`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`created_by_admin_id`) REFERENCES `users` (`id`) ON DELETE NO ACTION
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 COMMIT;

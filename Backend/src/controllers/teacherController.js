@@ -202,8 +202,202 @@ const submitPresence = async (req, res) => {
   }
 };
 
+// @desc    Récupérer les élèves d'une classe
+// @route   GET /api/teacher/classes/:classId/students
+// @access  Privé (Enseignant)
+const getStudentsForClass = async (req, res) => {
+  const { classId } = req.params;
+  const teacherId = req.user.id;
+  try {
+    // Sécurité : Vérifier que l'enseignant est bien assigné à cette classe
+    const [assignment] = await db.query(
+      "SELECT * FROM teacher_classes WHERE teacher_user_id = ? AND class_id = ?",
+      [teacherId, classId]
+    );
+
+    if (assignment.length === 0) {
+      return res
+        .status(403)
+        .json({
+          message: "Vous n'êtes pas autorisé à voir les élèves de cette classe.",
+        });
+    }
+
+    const [students] = await db.query(
+      "SELECT id, first_name, last_name FROM students WHERE class_id = ? ORDER BY last_name, first_name",
+      [classId]
+    );
+    res.json(students);
+  } catch (error) {
+    console.error("Erreur lors de la récupération des élèves:", error);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// @desc    Récupérer les matières d'une classe
+// @route   GET /api/teacher/classes/:classId/subjects
+// @access  Privé (Enseignant)
+const getSubjectsForClass = async (req, res) => {
+  const { classId } = req.params;
+  const teacherId = req.user.id;
+  try {
+    // Sécurité : Vérifier que l'enseignant est bien assigné à cette classe
+    const [assignment] = await db.query(
+      "SELECT * FROM teacher_classes WHERE teacher_user_id = ? AND class_id = ?",
+      [teacherId, classId]
+    );
+
+    if (assignment.length === 0) {
+      return res
+        .status(403)
+        .json({
+          message: "Vous n'êtes pas autorisé à voir les matières de cette classe.",
+        });
+    }
+
+    // AVERTISSEMENT : La table 'subjects' n'a pas de colonne 'class_id'.
+    // En guise de solution de contournement, nous retournons toutes les matières.
+    // La solution idéale serait d'ajouter un lien entre les matières et les classes.
+    const [subjects] = await db.query(
+      "SELECT id, name FROM subjects ORDER BY name"
+    );
+    res.json(subjects);
+  } catch (error) {
+    console.error("Erreur lors de la récupération des matières:", error);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// @desc    Récupérer les notes pour une classe
+// @route   GET /api/teacher/classes/:classId/grades
+// @access  Privé (Enseignant)
+const getGradesForClass = async (req, res) => {
+  const { classId } = req.params;
+  const teacherId = req.user.id;
+  try {
+    // Sécurité : Vérifier que l'enseignant est bien assigné à cette classe
+    const [assignment] = await db.query(
+      "SELECT * FROM teacher_classes WHERE teacher_user_id = ? AND class_id = ?",
+      [teacherId, classId]
+    );
+
+    if (assignment.length === 0) {
+      return res
+        .status(403)
+        .json({
+          message: "Vous n'êtes pas autorisé à voir les notes de cette classe.",
+        });
+    }
+
+    // Récupérer les élèves de la classe
+    const [students] = await db.query(
+      "SELECT id FROM students WHERE class_id = ?",
+      [classId]
+    );
+    if (students.length === 0) {
+      return res.json([]); // Renvoyer un tableau vide si pas d'élèves
+    }
+    const studentIds = students.map((s) => s.id);
+
+    // Récupérer les notes et commentaires de ces élèves
+    const [grades] = await db.query(
+      "SELECT student_id, subject_id, grade, comment FROM notes WHERE student_id IN (?)",
+      [studentIds]
+    );
+
+    // Renvoyer directement le tableau, le frontend s'occupe du formatage
+    res.json(grades);
+  } catch (error) {
+    console.error("Erreur lors de la récupération des notes:", error);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// @desc    Sauvegarder les notes d'un élève
+// @route   POST /api/teacher/classes/:classId/students/:studentId/grades
+// @access  Privé (Enseignant)
+const saveGradesForStudent = async (req, res) => {
+  const { studentId, classId } = req.params;
+  const { grades, comment } = req.body; // grades: { subjectId: grade, ... }, comment: "..."
+  const teacherId = req.user.id;
+
+  if (!grades || typeof grades !== 'object' || Object.keys(grades).length === 0) {
+    return res.status(400).json({ message: "Les notes sont requises et doivent être un objet." });
+  }
+
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    // Sécurité : Vérifier que l'enseignant est bien assigné à cette classe
+    const [assignment] = await connection.query(
+      "SELECT * FROM teacher_classes WHERE teacher_user_id = ? AND class_id = ?",
+      [teacherId, classId]
+    );
+
+    if (assignment.length === 0) {
+      await connection.rollback();
+      return res
+        .status(403)
+        .json({
+          message:
+            "Vous n'êtes pas autorisé à enregistrer les notes pour cette classe.",
+        });
+    }
+
+    // Sécurité : Vérifier que l'élève appartient bien à la classe
+    const [studentInClass] = await connection.query(
+      "SELECT id FROM students WHERE id = ? AND class_id = ?",
+      [studentId, classId]
+    );
+
+    if (studentInClass.length === 0) {
+      await connection.rollback();
+      return res
+        .status(403)
+        .json({
+          message: "L'élève n'appartient pas à la classe spécifiée.",
+        });
+    }
+
+    // Préparer les données pour l'insertion/mise à jour
+    const values = Object.entries(grades).map(([subjectId, grade]) => [
+      studentId,
+      subjectId,
+      grade || 0, // Mettre une valeur par défaut si la note est vide/null
+      comment || '', // Mettre une chaîne vide si le commentaire est null
+      teacherId, // Utiliser l'ID de l'enseignant connecté
+    ]);
+
+    // Si aucune note n'est à insérer, ne rien faire
+    if (values.length === 0) {
+      await connection.commit();
+      return res.status(200).json({ message: "Aucune note à enregistrer." });
+    }
+
+    await connection.query(
+      `INSERT INTO notes (student_id, subject_id, grade, comment, created_by_admin_id) VALUES ?
+       ON DUPLICATE KEY UPDATE grade = VALUES(grade), comment = VALUES(comment)`,
+      [values]
+    );
+
+    await connection.commit();
+    res.status(200).json({ message: "Notes enregistrées avec succès." });
+  } catch (error) {
+    await connection.rollback();
+    console.error("Erreur lors de la sauvegarde des notes:", error);
+    res.status(500).json({ message: "Erreur interne du serveur." });
+  } finally {
+    connection.release();
+  }
+};
+
 module.exports = {
   getDashboard,
   submitPresence,
   getPresence,
+  getStudentsForClass,
+  getSubjectsForClass,
+  getGradesForClass,
+  saveGradesForStudent,
 };

@@ -3,6 +3,7 @@ import api from "../services/api";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Notifications from "../components/Notifications";
+import BulletinDeNote from "../components/BulletinDeNote"; // Importer le composant
 import "./TeacherDashboard.css";
 
 const TeacherDashboard = () => {
@@ -11,12 +12,19 @@ const TeacherDashboard = () => {
   const [error, setError] = useState("");
   const { user, logout } = useAuth();
 
-  // Nouveaux états pour la gestion des présences
+  // États pour la gestion des présences
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
-  const [presences, setPresences] = useState({}); // { classId: { studentId: status } }
-  const [classStates, setClassStates] = useState({}); // { classId: { loading, error, success } }
+  const [presences, setPresences] = useState({});
+  const [classStates, setClassStates] = useState({});
+
+  // Nouvel état pour gérer l'onglet actif pour chaque classe
+  const [activeTabs, setActiveTabs] = useState({}); // { [classId]: 'presence' | 'bulletin' }
+
+  const handleTabChange = (classId, tab) => {
+    setActiveTabs((prev) => ({ ...prev, [classId]: tab }));
+  };
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -36,7 +44,6 @@ const TeacherDashboard = () => {
     fetchDashboardData();
   }, []);
 
-  // Récupérer les données de présence lorsque la date ou les classes changent
   const fetchPresenceForDate = useCallback(
     async (date) => {
       if (dashboardData.length === 0) return;
@@ -171,70 +178,97 @@ const TeacherDashboard = () => {
           <p>Aucune classe ne vous est assignée pour le moment.</p>
         </div>
       ) : (
-        dashboardData.map((classe) => (
-          <form
-            key={classe.id}
-            className="card class-card"
-            onSubmit={(e) => handleSubmitPresence(e, classe.id)}
-          >
-            <h2>Classe: {classe.name}</h2>
-            {classe.students && classe.students.length > 0 ? (
-              <table className="presence-table">
-                <thead>
-                  <tr>
-                    <th>Élève</th>
-                    <th>Présent(e)</th>
-                    <th>Absent(e)</th>
-                    <th>En retard</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {classe.students.map((student) => (
-                    <tr key={student.id}>
-                      <td>
-                        {student.first_name} {student.last_name}
-                      </td>
-                      {["present", "absent", "late"].map((status) => (
-                        <td key={status}>
-                          <input
-                            type="radio"
-                            name={`presence-${student.id}`}
-                            value={status}
-                            checked={presences[classe.id]?.[student.id] === status}
-                            onChange={() =>
-                              handlePresenceChange(classe.id, student.id, status)
-                            }
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p>Aucun élève dans cette classe.</p>
-            )}
-            <div className="class-card-footer">
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={classStates[classe.id]?.loading}
-              >
-                {classStates[classe.id]?.loading
-                  ? "Sauvegarde..."
-                  : "Sauvegarder les présences"}
-              </button>
-              {classStates[classe.id]?.error && (
-                <p className="error-message">{classStates[classe.id].error}</p>
+        dashboardData.map((classe) => {
+          const currentTab = activeTabs[classe.id] || 'presence';
+          return (
+            <div key={classe.id} className="card class-card">
+              <h2>Classe: {classe.name}</h2>
+              <div className="tab-navigation">
+                <button
+                  className={`tab-button ${currentTab === 'presence' ? 'active' : ''}`}
+                  onClick={() => handleTabChange(classe.id, 'presence')}
+                >
+                  Feuille d'appel
+                </button>
+                <button
+                  className={`tab-button ${currentTab === 'bulletin' ? 'active' : ''}`}
+                  onClick={() => handleTabChange(classe.id, 'bulletin')}
+                >
+                  Bulletin de Notes
+                </button>
+              </div>
+
+              {currentTab === 'presence' && (
+                <form
+                  className="tab-content"
+                  onSubmit={(e) => handleSubmitPresence(e, classe.id)}
+                >
+                  {classe.students && classe.students.length > 0 ? (
+                    <table className="presence-table">
+                      <thead>
+                        <tr>
+                          <th>Élève</th>
+                          <th>Présent(e)</th>
+                          <th>Absent(e)</th>
+                          <th>En retard</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {classe.students.map((student) => (
+                          <tr key={student.id}>
+                            <td>
+                              {student.first_name} {student.last_name}
+                            </td>
+                            {["present", "absent", "late"].map((status) => (
+                              <td key={status}>
+                                <input
+                                  type="radio"
+                                  name={`presence-${student.id}`}
+                                  value={status}
+                                  checked={presences[classe.id]?.[student.id] === status}
+                                  onChange={() =>
+                                    handlePresenceChange(classe.id, student.id, status)
+                                  }
+                                />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <p>Aucun élève dans cette classe.</p>
+                  )}
+                  <div className="class-card-footer">
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={classStates[classe.id]?.loading}
+                    >
+                      {classStates[classe.id]?.loading
+                        ? "Sauvegarde..."
+                        : "Sauvegarder les présences"}
+                    </button>
+                    {classStates[classe.id]?.error && (
+                      <p className="error-message">{classStates[classe.id].error}</p>
+                    )}
+                    {classStates[classe.id]?.success && (
+                      <p className="success-message">
+                        {classStates[classe.id].success}
+                      </p>
+                    )}
+                  </div>
+                </form>
               )}
-              {classStates[classe.id]?.success && (
-                <p className="success-message">
-                  {classStates[classe.id].success}
-                </p>
+
+              {currentTab === 'bulletin' && (
+                <div className="tab-content">
+                  <BulletinDeNote classId={classe.id} />
+                </div>
               )}
             </div>
-          </form>
-        ))
+          );
+        })
       )}
     </div>
   );

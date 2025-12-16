@@ -7,7 +7,7 @@ import Notifications from "../components/Notifications.jsx";
 
 const AdminUserManagement = () => {
   const [users, setUsers] = useState([]);
-  const { user, logout } = useAuth();
+  const { user, logout, fetchNotifications } = useAuth();
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,6 +55,33 @@ const AdminUserManagement = () => {
 
     fetchInitialData();
   }, []);
+
+  const handleStatusChange = async (userToUpdate, newStatus) => {
+    // Optimistic update
+    const originalUsers = users;
+    const updatedUsers = users.map((u) =>
+      u.id === userToUpdate.id ? { ...u, status: newStatus } : u
+    );
+    setUsers(updatedUsers);
+
+    try {
+      // Create a minimal user object for the update
+      const userDataToUpdate = {
+        username: userToUpdate.username,
+        role: userToUpdate.role,
+        status: newStatus,
+      };
+      await api.admin.updateUser(userToUpdate.id, userDataToUpdate);
+      setSuccessMessage("Statut de l'utilisateur mis à jour.");
+    } catch (err) {
+      // Revert on error
+      setUsers(originalUsers);
+      setError(
+        "Impossible de mettre à jour le statut. " +
+          (err.response?.data?.message || err.message)
+      );
+    }
+  };
 
   const handleDelete = async (userId) => {
     // Affiche une boîte de dialogue de confirmation
@@ -118,6 +145,7 @@ const AdminUserManagement = () => {
     const userDataToUpdate = {
       username: editingUser.username,
       role: editingUser.role,
+      status: editingUser.status,
     };
 
     if (editingUser.role === "teacher") {
@@ -266,7 +294,7 @@ const AdminUserManagement = () => {
             : "Gestion des Utilisateurs"}
         </h1>
         <div className="header-actions">
-          <Notifications />
+          <Notifications fetchNotifications={fetchNotifications} />
           <Link to="/admin/justifications" className="btn btn-info">
             Gérer les Justifications
           </Link>
@@ -311,6 +339,7 @@ const AdminUserManagement = () => {
             <tr>
               <th>Nom d'utilisateur</th>
               <th>Rôle</th>
+              <th>Statut</th>
               <th>Élèves / Classes Assignées</th>
               <th>Date de création</th>
               <th>Actions</th>
@@ -320,17 +349,33 @@ const AdminUserManagement = () => {
             {filteredUsers.length > 0 ? (
               filteredUsers.map((user) => (
                 <tr key={user.id}>
-                  <td>{user.username}</td>
-                  <td>{user.role === "teacher" ? "Enseignant" : "Parent"}</td>
-                  <td className="details-column">
+                  <td data-label="Nom d'utilisateur">{user.username}</td>
+                  <td data-label="Rôle">
+                    {user.role === "teacher" ? "Enseignant" : "Parent"}
+                  </td>
+                  <td data-label="Statut">
+                    <select
+                      value={user.status}
+                      onChange={(e) => handleStatusChange(user, e.target.value)}
+                      className={`status-select ${
+                        user.status === "active"
+                          ? "status-active"
+                          : "status-inactive"
+                      }`}
+                    >
+                      <option value="active">Actif</option>
+                      <option value="inactive">Inactif</option>
+                    </select>
+                  </td>
+                  <td data-label="Détails" className="details-column">
                     {user.role === "parent"
                       ? user.children
                       : user.assigned_classes}
                   </td>
-                  <td>
+                  <td data-label="Créé le">
                     {new Date(user.created_at).toLocaleDateString("fr-FR")}
                   </td>
-                  <td className="user-actions">
+                  <td data-label="Actions" className="user-actions">
                     <button
                       className="btn btn-sm btn-warning"
                       onClick={() => handleEditClick(user)}
@@ -354,7 +399,7 @@ const AdminUserManagement = () => {
               ))
             ) : (
               <tr>
-                <td colSpan="5" style={{ textAlign: "center" }}>
+                <td colSpan="6" style={{ textAlign: "center" }}>
                   {searchTerm
                     ? "Aucun utilisateur ne correspond à votre recherche."
                     : "Aucun utilisateur trouvé."}
@@ -394,6 +439,19 @@ const AdminUserManagement = () => {
                 >
                   <option value="parent">Parent</option>
                   <option value="teacher">Enseignant</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="status">Statut</label>
+                <select
+                  id="status"
+                  name="status"
+                  value={editingUser.status}
+                  onChange={handleInputChange}
+                  required
+                >
+                  <option value="active">Actif</option>
+                  <option value="inactive">Inactif</option>
                 </select>
               </div>
               {editingUser.role === "teacher" && (

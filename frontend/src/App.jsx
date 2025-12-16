@@ -9,7 +9,9 @@ import AdminUserManagement from "./pages/AdminUserManagement";
 import AdminStudentManagement from "./pages/AdminStudentManagement";
 import AdminClassManagement from "./pages/AdminClassManagement";
 import AdminJustificationManagement from "./pages/AdminJustificationManagement";
+import AdminBulletinManagement from "./pages/AdminBulletinManagement";
 import ProfilePage from "./pages/ProfilePage";
+import ReceiptManagement from "./pages/ReceiptManagement";
 import PrivateRoute from "./components/PrivateRoute.jsx";
 
 import "./App.css";
@@ -66,11 +68,27 @@ function App() {
           </PrivateRoute>
         }
       />
+       <Route
+        path="/admin/bulletins"
+        element={
+          <PrivateRoute roles={["admin"]}>
+            <AdminBulletinManagement />
+          </PrivateRoute>
+        }
+      />
       <Route
         path="/admin/justifications"
         element={
           <PrivateRoute roles={["admin"]}>
             <AdminJustificationManagement />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/admin/receipts"
+        element={
+          <PrivateRoute roles={["admin"]}>
+            <ReceiptManagement />
           </PrivateRoute>
         }
       />

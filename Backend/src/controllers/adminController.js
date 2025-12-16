@@ -6,35 +6,35 @@ const bcrypt = require("bcrypt");
 // @access  Privé (Admin)
 const getUsers = async (req, res) => {
   try {
-    // Refonte de la requête pour utiliser les JOINs et GROUP_CONCAT de SQL
-    // pour plus d'efficacité et de robustesse.
     const [users] = await db.query(`
       SELECT
         u.id,
         u.username,
         u.role,
         u.created_at,
-        u.profile_picture_url,
-        GROUP_CONCAT(DISTINCT CONCAT(s.first_name, ' ', s.last_name) SEPARATOR ', ') as children,
-        GROUP_CONCAT(DISTINCT c.name SEPARATOR ', ') as assigned_classes
+        CASE
+          WHEN u.role = 'parent' THEN (
+            SELECT GROUP_CONCAT(s.first_name ORDER BY s.first_name SEPARATOR ', ')
+            FROM students s
+            WHERE s.parent_user_id = u.id
+          )
+          ELSE NULL
+        END AS children,
+        CASE
+          WHEN u.role = 'teacher' THEN (
+            SELECT GROUP_CONCAT(c.name ORDER BY c.name SEPARATOR ', ')
+            FROM classes c
+            JOIN teacher_classes tc ON c.id = tc.class_id
+            WHERE tc.teacher_user_id = u.id
+          )
+          ELSE NULL
+        END AS assigned_classes
       FROM users u
-      LEFT JOIN students s ON u.id = s.parent_user_id
-      LEFT JOIN teacher_classes tc ON u.id = tc.teacher_user_id
-      LEFT JOIN classes c ON tc.class_id = c.id
       WHERE u.role != 'admin'
-      GROUP BY u.id, u.username, u.role, u.created_at, u.profile_picture_url
       ORDER BY u.created_at DESC
     `);
 
-    // La requête SQL retourne maintenant directement les chaînes de caractères pour les enfants et les classes.
-    // Il suffit de remplacer les valeurs NULL (si aucune correspondance) par un texte par défaut.
-    const usersWithDetails = users.map((user) => ({
-      ...user,
-      children: user.children || "Aucun",
-      assigned_classes: user.assigned_classes || "Aucune",
-    }));
-
-    res.json(usersWithDetails);
+    res.json(users);
   } catch (error) {
     console.error("Erreur lors de la récupération des utilisateurs:", error);
     res.status(500).json({ message: "Erreur interne du serveur." });
@@ -44,7 +44,8 @@ const getUsers = async (req, res) => {
 // @desc    Supprimer un utilisateur
 // @route   DELETE /api/admin/users/:id
 // @access  Privé (Admin)
-const deleteUser = async (req, res) => { // Correction: changer getUser en deleteUser
+const deleteUser = async (req, res) => {
+  // Correction: changer getUser en deleteUser
   try {
     const userIdToDelete = req.params.id;
 
@@ -75,9 +76,10 @@ const deleteUser = async (req, res) => { // Correction: changer getUser en delet
       // Gérer les dépendances avant de supprimer l'utilisateur
       if (userRole === "parent") {
         // Supprimer les élèves associés pour éviter les erreurs de clé étrangère
-        await connection.query("DELETE FROM students WHERE parent_user_id = ?", [
-          userIdToDelete,
-        ]);
+        await connection.query(
+          "DELETE FROM students WHERE parent_user_id = ?",
+          [userIdToDelete]
+        );
       } else if (userRole === "teacher") {
         // Si l'utilisateur est un enseignant, supprimer ses assignations de classe
         await connection.query(
@@ -87,7 +89,9 @@ const deleteUser = async (req, res) => { // Correction: changer getUser en delet
       }
 
       // Supprimer l'utilisateur
-      await connection.query("DELETE FROM users WHERE id = ?", [userIdToDelete]);
+      await connection.query("DELETE FROM users WHERE id = ?", [
+        userIdToDelete,
+      ]);
 
       await connection.commit();
       res.json({
@@ -149,10 +153,13 @@ const updateUser = async (req, res) => {
     }
 
     // Mettre à jour l'utilisateur
-    await connection.query(
-      "UPDATE users SET username = ?, role = ? WHERE id = ?",
-      [username, role, userIdToUpdate]
-    );
+    // On ne met à jour le statut que s'il est fourni
+    const fieldsToUpdate = { username, role };
+
+    await connection.query("UPDATE users SET ? WHERE id = ?", [
+      fieldsToUpdate,
+      userIdToUpdate,
+    ]);
 
     // Gérer les assignations de classe pour les enseignants
     if (role === "teacher") {
@@ -790,8 +797,8 @@ const getJustifications = async (req, res) => {
         s.id as student_id, s.first_name, s.last_name,
         u.username as parent_username
       FROM justifications j
-      JOIN students s ON j.student_id = s.id
-      JOIN users u ON s.parent_user_id = u.id
+      LEFT JOIN students s ON j.student_id = s.id -- Récupère les infos de l'élève s'il existe
+      LEFT JOIN users u ON s.parent_user_id = u.id -- Récupère les infos du parent s'il existe
       ORDER BY j.status = 'pending' DESC, j.submitted_at DESC
     `);
     res.json(justifications);
@@ -832,6 +839,185 @@ const updateJustificationStatus = async (req, res) => {
   }
 };
 
+
+// @desc    Générer les reçus mensuels pour les élèves qui n'en ont pas
+// @route   POST /api/admin/receipts/generate
+// @access  Privé (Admin)
+const generateMonthlyReceipts = async (req, res) => {
+  const { month, year, amount_due } = req.body;
+
+  if (!month || !year || !amount_due) {
+    return res.status(400).json({ message: "Mois, année et montant sont requis." });
+  }
+
+  try {
+    const [students] = await db.query("SELECT id FROM students");
+    if (students.length === 0) {
+      return res.status(404).json({ message: "Aucun élève trouvé." });
+    }
+
+    const studentIds = students.map(s => s.id);
+
+    // Find which students already have a receipt for the given month/year
+    const [existingReceipts] = await db.query(
+      `SELECT student_id FROM receipts WHERE month = ? AND year = ? AND student_id IN (?)`,
+      [month, year, studentIds]
+    );
+    const studentsWithReceipts = existingReceipts.map(r => r.student_id);
+
+    const studentsToCreateReceiptsFor = students.filter(
+      s => !studentsWithReceipts.includes(s.id)
+    );
+
+    if (studentsToCreateReceiptsFor.length === 0) {
+      return res.json({ message: `Tous les élèves ont déjà un reçu pour ${month} ${year}.` });
+    }
+
+    const newReceiptsData = studentsToCreateReceiptsFor.map(student => [
+      student.id,
+      month,
+      year,
+      amount_due
+    ]);
+
+    await db.query(
+      'INSERT INTO receipts (student_id, month, year, amount_due) VALUES ?',
+      [newReceiptsData]
+    );
+
+    res.status(201).json({
+      message: `${studentsToCreateReceiptsFor.length} reçu(s) créé(s) pour ${month} ${year}.`
+    });
+
+  } catch (error) {
+    console.error("Erreur lors de la génération des reçus mensuels:", error);
+    res.status(500).json({ message: "Erreur interne du serveur." });
+  }
+};
+
+// @desc    Obtenir tous les élèves avec le statut de leur dernier reçu
+// @route   GET /api/admin/students-receipts
+// @access  Privé (Admin)
+const getStudentsWithReceipts = async (req, res) => {
+  try {
+    // Alternative query without window functions for broader MySQL compatibility.
+    // It uses a correlated subquery to find the ID of the latest receipt for each student.
+    const [students] = await db.query(
+      `
+      SELECT
+        s.id, 
+        s.first_name, 
+        s.last_name, 
+        c.name as class_name, 
+        u.username as parent_username,
+        r.id as receipt_id,
+        r.status as payment_status,
+        r.month,
+        r.year
+      FROM students s
+      LEFT JOIN users u ON s.parent_user_id = u.id
+      LEFT JOIN classes c ON s.class_id = c.id
+      LEFT JOIN receipts r ON r.id = (
+          SELECT id
+          FROM receipts
+          WHERE student_id = s.id
+          ORDER BY year DESC, FIELD(month, 'December', 'November', 'October', 'September', 'August', 'July', 'June', 'May', 'April', 'March', 'February', 'January')
+          LIMIT 1
+      )
+      ORDER BY c.name, s.last_name, s.first_name
+    `
+    );
+    res.json(students);
+  } catch (error) {
+    console.error("Erreur lors de la récupération des élèves avec reçus:", error);
+    res.status(500).json({ message: "Erreur interne du serveur." });
+  }
+};
+
+// @desc    Mettre à jour le statut d'un reçu
+// @route   PUT /api/admin/receipts/:id/status
+// @access  Privé (Admin)
+const updateReceiptStatus = async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+
+  if (!status || !["pending", "partial", "paid"].includes(status)) {
+    return res
+      .status(400)
+      .json({ message: "Le statut doit être 'pending', 'partial' ou 'paid'." });
+  }
+
+  try {
+    const [result] = await db.query(
+      "UPDATE receipts SET status = ? WHERE id = ?",
+      [status, id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: "Reçu non trouvé." });
+    }
+
+    res.json({ message: "Statut du reçu mis à jour avec succès." });
+  } catch (error) {
+    console.error("Erreur lors de la mise à jour du statut du reçu:", error);
+    res.status(500).json({ message: "Erreur interne du serveur." });
+  }
+  };
+
+// @desc    Récupérer les matières d'une classe
+// @route   GET /api/admin/classes/:id/subjects
+// @access  Privé (Admin)
+const getSubjectsForClass = async (req, res) => {
+  const { id } = req.params;
+  try {
+    // Vérifier si la classe existe
+    const [classe] = await db.query("SELECT id FROM classes WHERE id = ?", [id]);
+    if (classe.length === 0) {
+      return res.status(404).json({ message: "Classe non trouvée." });
+    }
+
+    // NOTE: La structure actuelle ne lie pas les matières à une classe spécifique.
+    // Nous retournons donc toutes les matières, comme dans le teacherController.
+    const [subjects] = await db.query(
+      "SELECT id, name FROM subjects ORDER BY name"
+    );
+    res.json(subjects);
+  } catch (error) {
+    console.error("Erreur lors de la récupération des matières:", error);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
+// @desc    Récupérer les notes pour une classe
+// @route   GET /api/admin/classes/:id/grades
+// @access  Privé (Admin)
+const getGradesForClass = async (req, res) => {
+  const { id } = req.params;
+  try {
+    // Récupérer les élèves de la classe
+    const [students] = await db.query(
+      "SELECT id FROM students WHERE class_id = ?",
+      [id]
+    );
+    if (students.length === 0) {
+      return res.json([]); // Renvoyer un tableau vide si pas d'élèves
+    }
+    const studentIds = students.map((s) => s.id);
+
+    // Récupérer les notes et commentaires de ces élèves
+    const [grades] = await db.query(
+      "SELECT student_id, subject_id, grade, comment FROM notes WHERE student_id IN (?)",
+      [studentIds]
+    );
+
+    // Renvoyer directement le tableau, le frontend s'occupe du formatage
+    res.json(grades);
+  } catch (error) {
+    console.error("Erreur lors de la récupération des notes:", error);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+};
+
 module.exports = {
   getUsers,
   deleteUser, // Correction: ajouter deleteUser qui était manquant
@@ -856,4 +1042,9 @@ module.exports = {
   updateClassAssignments,
   getJustifications,
   updateJustificationStatus,
+  getStudentsWithReceipts,
+  updateReceiptStatus,
+  generateMonthlyReceipts,
+  getSubjectsForClass,
+  getGradesForClass,
 };

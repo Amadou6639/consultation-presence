@@ -24,7 +24,7 @@ const seed = async () => {
     console.log("Réinitialisation du schéma de la base de données...");
     await connection.execute("SET FOREIGN_KEY_CHECKS = 0;");
     await connection.query(
-      "DROP TABLE IF EXISTS `justifications`, `presence`, `students`, `teacher_classes`, `classes`, `users`;"
+      "DROP TABLE IF EXISTS `payment_transactions`, `notes`, `receipts`, `justifications`, `presence`, `teacher_classes`, `students`, `subjects`, `classes`, `users`;"
     );
     const schemaSql = fs.readFileSync(
       path.resolve(__dirname, "../db/schema.sql"),

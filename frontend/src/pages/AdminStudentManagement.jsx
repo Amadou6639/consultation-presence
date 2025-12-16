@@ -239,7 +239,7 @@ const AdminStudentManagement = () => {
                 <tbody>
                   {classGroup.students.map((student) => (
                     <tr key={student.id}>
-                      <td>
+                      <td data-label="Nom">
                         <a
                           href="#"
                           className="student-name-link"
@@ -251,8 +251,10 @@ const AdminStudentManagement = () => {
                           {student.first_name} {student.last_name}
                         </a>
                       </td>
-                      <td>{student.parent_username || "Non assigné"}</td>
-                      <td className="user-actions">
+                      <td data-label="Parent">
+                        {student.parent_username || "Non assigné"}
+                      </td>
+                      <td data-label="Actions" className="user-actions">
                         <button
                           className="btn btn-sm btn-warning"
                           onClick={() => handleEditClick(student)}

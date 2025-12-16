@@ -85,3 +85,42 @@
   padding: 0.25rem 0.5rem;
   font-size: 0.8rem;
 }
+
+/* Responsive Styles */
+@media screen and (max-width: 768px) {
+  .justification-table thead {
+    display: none;
+  }
+
+  .justification-table tr {
+    display: block;
+    margin-bottom: 1rem;
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+  }
+
+  .justification-table td {
+    display: block;
+    text-align: right;
+    padding-left: 50%;
+    position: relative;
+    border-bottom: 1px solid #eee;
+  }
+
+  .justification-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .justification-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0.75rem;
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .justification-actions {
+    justify-content: flex-end;
+  }
+}

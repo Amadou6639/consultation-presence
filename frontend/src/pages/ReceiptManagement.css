@@ -1,0 +1,87 @@
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1.5rem;
+}
+
+.receipt-table th,
+.receipt-table td {
+  border: 1px solid #3a3a52; /* Bordure plus sombre pour le thème */
+  padding: 12px 15px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.receipt-table th {
+  background-color: #2c2c3e; /* Fond d'en-tête sombre */
+  font-weight: 600;
+  color: #e0e0e0;
+}
+
+.receipt-table tr:nth-child(even) {
+  background-color: #cbcbd7; /* Alternance de couleur pour les lignes */
+}
+
+.receipt-actions .btn {
+  margin-right: 8px;
+}
+
+/* Statuts visuels */
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: #ffffff;
+}
+
+.status-paid {
+  background-color: #28a745; /* Vert */
+}
+
+.status-partial {
+  background-color: #ffc107; /* Jaune */
+  color: #212529;
+}
+
+.status-pending {
+  background-color: #dc3545; /* Rouge */
+}
+
+/* Styles responsives pour les petits écrans */
+@media screen and (max-width: 768px) {
+  .receipt-table thead {
+    display: none; /* Cache les en-têtes */
+  }
+
+  .receipt-table tr {
+    display: block;
+    margin-bottom: 1rem;
+    border: 1px solid #3a3a52;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .receipt-table td {
+    display: block;
+    text-align: right; /* Aligne le contenu à droite */
+    padding-left: 45%; /* Espace pour le label */
+    position: relative;
+  }
+
+  .receipt-table td::before {
+    content: attr(
+      data-label
+    ); /* Utilise l'attribut data-label comme pseudo-élément */
+    position: absolute;
+    left: 15px;
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .receipt-actions {
+    text-align: right !important;
+  }
+}

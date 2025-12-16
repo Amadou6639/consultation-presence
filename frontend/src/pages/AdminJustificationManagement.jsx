@@ -125,24 +125,26 @@ const AdminJustificationManagement = () => {
               {filteredJustifications.length > 0 ? (
                 filteredJustifications.map((j) => (
                   <tr key={j.id}>
-                    <td>{new Date(j.date).toLocaleDateString("fr-FR")}</td>
-                    <td>
+                    <td data-label="Date">
+                      {new Date(j.date).toLocaleDateString("fr-FR")}
+                    </td>
+                    <td data-label="Élève">
                       {j.first_name} {j.last_name}
                     </td>
-                    <td>{j.parent_username}</td>
-                    <td className="justification-text">
+                    <td data-label="Parent">{j.parent_username}</td>
+                    <td data-label="Motif" className="justification-text">
                       {j.justification_text || (
                         <span className="no-justification">Aucune</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Statut">
                       <span
                         className={`status-badge ${getStatusClass(j.status)}`}
                       >
                         {j.status}
                       </span>
                     </td>
-                    <td className="justification-actions">
+                    <td data-label="Actions" className="justification-actions">
                       {j.status === "pending" && (
                         <>
                           <button

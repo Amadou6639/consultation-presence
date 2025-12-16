@@ -3,6 +3,8 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .class-table {
@@ -28,16 +30,16 @@
 .class-actions {
   display: flex;
   gap: 0.5rem;
-  justify-content: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
 }
 
 .student-count-header,
 .student-count {
   text-align: center;
-  width: 100px; /* Give a fixed width to the count column */
+  width: 100px;
 }
 
-/* NEW STYLES for teacher tags */
 .teacher-tags-container {
   display: flex;
   flex-wrap: wrap;
@@ -47,8 +49,8 @@
 }
 
 .teacher-tag {
-  background-color: #e0e7ff; /* A light blue/indigo background */
-  color: #3730a3; /* A darker blue/indigo text */
+  background-color: #e0e7ff;
+  color: #3730a3;
   padding: 0.25rem 0.6rem;
   border-radius: 12px;
   font-size: 0.8rem;
@@ -60,7 +62,7 @@
   color: #999;
   font-style: italic;
 }
-/* Styles for modal from AdminUserManagement.css can be reused or copied here */
+
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -72,6 +74,7 @@
   justify-content: center;
   align-items: center;
   z-index: 1000;
+  padding: 1rem;
 }
 
 .modal-content {
@@ -81,6 +84,8 @@
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
   width: 100%;
   max-width: 450px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-content h2 {
@@ -93,4 +98,164 @@
   justify-content: flex-end;
   gap: 1rem;
   margin-top: 2rem;
+}
+
+.teacher-list {
+  max-height: 250px;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+  padding: 10px;
+  border-radius: 4px;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.checkbox-item input {
+  margin-right: 0.5rem;
+}
+
+/* Responsive Styles */
+@media screen and (max-width: 992px) {
+  .class-table th:nth-child(3),
+  .class-table td:nth-child(3) {
+    /* Cache la colonne "Enseignants Assignés" sur tablettes */
+    display: none;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .class-management-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .class-management-header h2 {
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+
+  .class-management-header .btn-primary {
+    width: 100%;
+  }
+
+  .class-table thead {
+    display: none;
+  }
+
+  .class-table tr {
+    display: block;
+    margin-bottom: 1rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  }
+
+  .class-table td {
+    display: block;
+    text-align: right;
+    padding-left: 40%; /* Un peu plus d'espace pour le label */
+    position: relative;
+    border-bottom: 1px solid #eee;
+  }
+
+  .class-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .class-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 15px;
+    width: calc(40% - 30px); /* Ajuster la largeur du label */
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Montre la colonne "Enseignants" qui était cachée sur tablette */
+  .class-table th:nth-child(3),
+  .class-table td:nth-child(3) {
+    display: block;
+  }
+
+  .class-actions {
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .teacher-tags-container {
+    justify-content: flex-end;
+  }
+
+  .student-count {
+    text-align: right;
+    width: auto;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .page-container {
+    padding: 0.5rem;
+  }
+
+  .dashboard-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dashboard-header h1 {
+    font-size: 1.5rem;
+    text-align: center;
+  }
+
+  .dashboard-header .btn {
+    width: 100%;
+    margin-top: 1rem;
+    text-align: center;
+  }
+
+  .card {
+    padding: 1rem;
+  }
+
+  .class-table td {
+    padding-left: 45%;
+  }
+
+  .class-table td::before {
+    width: calc(45% - 20px);
+    left: 10px;
+  }
+
+  .class-actions {
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-end;
+  }
+
+  .class-actions .btn {
+    width: 100px;
+    text-align: center;
+  }
+
+  .modal-content {
+    padding: 1.5rem;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .modal-actions .btn {
+    width: 100%;
+  }
 }
